@@ -1,0 +1,22 @@
+# Node.js
+node_modules/
+dist/
+
+# Python
+venv/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Build artifacts
+build/
+*.spec
+
+# VSCode or IDE stuff
+.vscode/
+.idea/
+
+# Environment files
+.env
+.DS_Store
