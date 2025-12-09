@@ -9,7 +9,8 @@
   },
   "scripts": {
     "start": "electron .",
-    "backend": "python plc_backend.py"
+    "backend": "py -3 backend/plc_backend.py",
+    "dev": "start \"PLC Backend\" npm run backend && npm start"
   },
   "keywords": [],
   "author": "",

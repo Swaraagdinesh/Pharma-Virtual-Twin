@@ -46,13 +46,13 @@ h1 {
 }
 
 .left-panel {
-    flex: 0 0 calc(70% - (var(--panel-gap) / 2));
+    flex: 0 0 calc(75% - (var(--panel-gap) / 2));
     display: flex;
     flex-direction: column;
 }
 
 .right-panel {
-    flex: 0 0 calc(30% - (var(--panel-gap) / 2));
+    flex: 0 0 calc(25% - (var(--panel-gap) / 2));
     display: flex;
     flex-direction: column;
     gap: 20px;
@@ -93,32 +93,19 @@ hr { border: none; height: 1px; background-color: #444; margin: 25px 0; }
     cursor: pointer; 
     transition: background-color 0.3s; 
     flex-grow: 1;
+    background-color: #636e72;
 }
 
-#btn-start {
-    background-color: #27ae60; /* Green */
-}
-#btn-start:hover:not(:disabled) {
+#btn-start:hover {
     background-color: #2ecc71; /* Lighter Green */
 }
 
-#btn-stop {
-    background-color: #c0392b; /* Red */
-}
-#btn-stop:hover:not(:disabled) {
+#btn-stop:hover {
     background-color: #e74c3c; /* Lighter Red */
 }
 
-#btn-test {
-    background-color: #636e72; /* Grey */
-}
-#btn-test:hover:not(:disabled) {
+#btn-test:hover {
     background-color: #7f8c8d; /* Lighter Grey */
-}
-
-.button-group button:disabled { 
-    background-color: #555; 
-    cursor: not-allowed; 
 }
 
 #digital-twin-container { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 15px; margin-top: 15px; }
@@ -130,24 +117,24 @@ hr { border: none; height: 1px; background-color: #444; margin: 25px 0; }
 .output-label { font-size: 0.8em; font-weight: bold; color: #aaa; }
 
 .reactor-card { 
-    background-color: #000000; /* Black for consistency */
+    background-color: #000000;
     color: var(--dark-text); 
     padding: 20px; 
     border-radius: 8px; 
     flex-shrink: 0; 
-    position: relative; /* Added to position the toggle switch */
+    position: relative;
 }
 .reactor-card h2, .reactor-card h3 { color: var(--dark-text); text-transform: uppercase; font-weight: bold; letter-spacing: 1px; text-align: center; }
 .reactor-card h3 { text-align: left; font-size: 0.9em; margin-top: 30px; margin-bottom: 15px; }
 .readout-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin: 20px 0; }
 
 .readout { 
-    background-color: #4a5061; 
+    background-color: #4a5061;
     padding: 15px; 
     border-radius: 8px; 
     text-align: center; 
-    border: 2px solid transparent; /* Default transparent border */
-    transition: border-color 0.3s ease;
+    border: 2px solid transparent;
+    transition: background-color 0.5s ease;
 }
 
 .readout .label { font-size: 0.8em; text-transform: uppercase; color: #bdc3c7; }
@@ -156,21 +143,21 @@ hr { border: none; height: 1px; background-color: #444; margin: 25px 0; }
 
 @keyframes alarm-pulse {
   0% {
-    border-color: #ff4d4d;
-    box-shadow: 0 0 5px #ff4d4d;
+    background-color: #4a5061; /* Start at default */
   }
   50% {
-    border-color: #ff0000;
-    box-shadow: 0 0 15px #ff0000;
+    background-color: #ff0000; /* Flash to RED */
   }
   100% {
-    border-color: #ff4d4d;
-    box-shadow: 0 0 5px #ff4d4d;
+    background-color: #4a5061; /* Return to default */
   }
 }
 
 .readout.alarm {
   animation: alarm-pulse 1s infinite;
+  animation-timing-function: steps(1, end);
+  border-color: transparent; 
+  box-shadow: none; 
 }
 
 .alarm-buttons { display: grid; gap: 10px; margin: 20px 0; }
@@ -202,6 +189,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     border-radius: 150px / 30px;
     position: relative;
     box-shadow: inset 0 0 15px rgba(0,0,0,0.2);
+    transition: border-color 0.3s ease-in-out;
 }
 
 .reactor-liquid {
@@ -212,7 +200,8 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 9.375%;
     background: linear-gradient(to top, #64b5f6, #81c784);
     border-radius: 0 0 95px 95px / 0 0 25px 25px;
-    transition: height 0.5s ease-in-out;
+    /* MODIFIED: Added 'filter' to the transition for a smooth dulling effect */
+    transition: height 0.5s ease-in-out, filter 0.5s ease-in-out;
     overflow: hidden;
 }
 
@@ -386,21 +375,18 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     box-shadow: inset 0 0 2px #444;
 }
 
-/* --- UPDATED KNOB STYLES START HERE --- */
 .control-knob-copy {
     position: absolute;
-    top: 10px; /* Adjusted position to fit new size */
+    top: 10px;
     left: 22%;
-    width: 60px; /* Increased from 20px */
-    height: 25px; /* Increased from 70px */
+    width: 60px;
+    height: 25px;
     background: #333;
     cursor: pointer;
-    z-index: 0; /* Set to 0 to be behind the valve body */
+    z-index: 0;
     transform: translateX(-50%);
-    border-radius: 4px; /* Changed from 50% to make it a rectangle */
+    border-radius: 4px;
 }
-
-/* --- UPDATED KNOB STYLES END HERE --- */
 
 .pipe-label {
     position: absolute;
@@ -456,17 +442,18 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
 .mode-toggle-label {
     display: block;
     position: relative;
-    width: 120px; 
+    width: 60px;
     height: 34px; 
     border-radius: 17px;
     background: #636e72; 
     cursor: pointer;
-    transition: background-color 0.3s ease;
     box-shadow: inset 0 1px 3px rgba(0,0,0,0.3);
+    transition: background-color 0.3s ease;
 }
 
 .mode-toggle-inner::before,
 .mode-toggle-inner::after {
+    content: '';
     position: absolute;
     top: 50%;
     transform: translateY(-50%);
@@ -474,16 +461,6 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     font-weight: bold;
     color: white;
     text-shadow: 0 1px 1px rgba(0,0,0,0.2);
-}
-
-.mode-toggle-inner::before {
-    content: 'Manual'; 
-    left: 15px;
-}
-
-.mode-toggle-inner::after {
-    content: 'Live'; 
-    right: 15px;
 }
 
 .mode-toggle-switch {
@@ -496,6 +473,15 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     border-radius: 50%;
     transition: transform 0.3s ease;
     box-shadow: 0 1px 3px rgba(0,0,0,0.4);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+#mode-indicator-text {
+    font-weight: bold;
+    color: var(--dark-bg);
+    font-size: 1.1em;
 }
 
 .mode-toggle-checkbox {
@@ -507,7 +493,7 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
 }
 
 .mode-toggle-checkbox:checked + .mode-toggle-label .mode-toggle-switch {
-    transform: translateX(86px); 
+    transform: translateX(28px);
 }
 
 .reactor-btn.active {
@@ -516,22 +502,10 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     color: #fff;
 }
 
-.reactor-card.live-mode .reactor-btn,
-.reactor-card.live-mode input[type="range"] {
-    opacity: 0.5;
-    cursor: not-allowed;
-    pointer-events: none;
-}
-
-.reactor-card.live-mode .slider-control {
-    pointer-events: none;
-}
-
-/* --- START: Custom Rectangle Styles --- */
 .custom-rectangle {
-    position: absolute; /* This allows us to place them precisely */
-    z-index: 15; /* Ensures they are visible */
-    transition: background-color 0.3s ease-in-out; /* Added for smooth color change */
+    position: absolute;
+    z-index: 15;
+    transition: background-color 0.3s ease-in-out;
 }
 
 #rect-1 {
@@ -542,7 +516,6 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     background-color: #c0392b; /* Default Red for 'off' state */
 }
 
-/* Added class to handle the 'on' state color */
 #rect-1.on {
     background-color: #27ae60; /* Green for 'on' state */
 }
@@ -552,12 +525,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(208px - 35px); 
     left: calc(50% - 417px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-2.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-3 {
@@ -565,12 +537,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(39px - 35px); 
     left: calc(50% - 417px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-3.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-4 {
@@ -578,12 +549,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(153px - 35px); 
     left: calc(50% - 417px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-4.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-5 {
@@ -591,12 +561,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(266px - 35px); 
     left: calc(50% - 417px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-5.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-6 {
@@ -604,12 +573,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(325px - 35px); 
     left: calc(50% - 417px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-6.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-7 {
@@ -617,12 +585,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(157px - 35px); 
     left: calc(50% - 17px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-7.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-8 {
@@ -630,12 +597,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(211px - 35px); 
     left: calc(50% - 17px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-8.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-9 {
@@ -643,12 +609,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(267px - 35px); 
     left: calc(50% - 17px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-9.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-10 {
@@ -656,12 +621,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(327px - 35px); 
     left: calc(50% - 17px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-10.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-11 {
@@ -669,12 +633,11 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(96px - 35px); 
     left: calc(50% - 17px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-11.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
 
 #rect-12 {
@@ -682,11 +645,50 @@ input[type="range"]::-moz-range-thumb { width: 20px; height: 20px; background: #
     height: 10px;
     top: calc(96px - 35px); 
     left: calc(50% - 417px);
-    background-color: #c0392b; /* Default Red for 'off' state */
+    background-color: #c0392b;
 }
 
-/* Added class to handle the 'on' state color */
 #rect-12.on {
-    background-color: #27ae60; /* Green for 'on' state */
+    background-color: #27ae60;
 }
-/* --- END: Custom Rectangle Styles --- */
+
+
+/* --- START: UPDATED TANK ALARM STYLES (Pulse with Pause, No Border) --- */
+
+@keyframes pulse-with-pause {
+  /* Start of the 1.5s PULSE */
+  0% {
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.2), 0 0 10px 5px rgba(255, 23, 68, 0.7);
+  }
+  /* Peak of the pulse */
+  34% {
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.2), 0 0 16px 10px rgba(255, 23, 68, 0.8);
+  }
+  /* End of the 1.5s PULSE */
+  68% {
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.2), 0 0 10px 5px rgba(255, 23, 68, 0.7);
+  }
+  /* Start of the 0.7s PAUSE (no glow) */
+  69% {
+     box-shadow: inset 0 0 15px rgba(0,0,0,0.2);
+  }
+  /* Hold the PAUSE until the end */
+  100% {
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.2);
+  }
+}
+
+.reactor-vessel.alarm-pulse {
+  animation-name: pulse-with-pause;
+  animation-duration: 2.2s; /* 1.5s + 0.7s */
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+}
+
+/* NEW: This rule makes the fluid inside the tank dull during an alarm */
+.reactor-vessel.alarm-pulse .reactor-liquid {
+  /* This reduces color saturation by 40% and brightness by 30% */
+  filter: saturate(60%) brightness(70%);
+}
+
+/* --- END: UPDATED TANK ALARM STYLES --- */

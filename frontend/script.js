@@ -10,8 +10,12 @@ document.addEventListener("DOMContentLoaded", () => {
     const capacityValueElement = document.getElementById("capacity-value");
 
     const levelReadout = document.getElementById("level-readout");
+    const tempReadout = document.getElementById("temp-readout"); 
     const pressureReadout = document.getElementById("pressure-readout");
     const capacityReadout = document.getElementById("capacity-readout");
+    
+    // --- NEW: Get reactor vessel element ---
+    const reactorVessel = document.querySelector(".reactor-vessel");
 
     const modeToggle = document.getElementById('mode-toggle-switch');
     const modeIndicatorText = document.getElementById('mode-indicator-text');
@@ -62,14 +66,18 @@ document.addEventListener("DOMContentLoaded", () => {
     let simulationInterval = null;
     let currentLevel = 3.0;
     let currentTemp = 25.0;
-    const MAX_LEVEL = 35;
+    const MAX_LEVEL = 35; // Maximum nominal capacity for pressure/capacity percentage scaling
     const AMBIENT_TEMP = 25.0;
     const MAX_TEMP = 95.0;
     const MIN_TEMP = 10.0;
 
-    const MAX_ALLOWED_LEVEL = 32.0;
-    const MAX_ALLOWED_PRESSURE = 2.25;
-    const MAX_ALLOWED_CAPACITY = 90;
+    // --- UPDATED LIMITS ---
+    const MAX_ALLOWED_LEVEL = 32.0; // Level at which the alarm triggers
+    const MAX_VISUAL_FILL = 33.0; // Max level for the tank animation
+    const MAX_ALLOWED_TEMP = 80.0; // Temperature at which the alarm triggers
+    const MAX_ALLOWED_PRESSURE = 2.25; // Pressure at which the alarm triggers
+    const MAX_ALLOWED_CAPACITY = 90; // Alarm for capacity percentage
+    // --- END UPDATED LIMITS ---
 
     const OUTPUT_TAG_MAP = {
         0: 'SoInOc', 1: 'StInOc', 2: 'HoWaSuOc', 3: 'DrOc', 4: 'ChBrSu', 5: 'CoWaPuRe',
@@ -116,21 +124,17 @@ document.addEventListener("DOMContentLoaded", () => {
             switch (data.type) {
                 case 'plc_data':
                     isMonitoring = true;
-                    // In Live mode, the digital twin is updated by PLC data
                     if (!isManualMode) { 
                         updateDigitalTwin(data.payload.outputs);
-                        // IMPORTANT: For live mode, we also need to update the button active states
-                        // to reflect what the PLC is telling us.
                         controlButtons.forEach(button => {
                             const btnId = button.dataset.btnId;
                             const outputIndex = MANUAL_BTN_TO_OUTPUT_INDEX[btnId];
                             if (outputIndex !== undefined && outputStates[outputIndex] !== undefined) {
-                                // Update local outputStates based on PLC data
                                 outputStates[outputIndex] = data.payload.outputs[outputIndex];
                                 button.classList.toggle('active', outputStates[outputIndex]);
                             }
                         });
-                        updateAllVisualsFromState(); // Refresh visual twin for valves/rects
+                        updateAllVisualsFromState();
                     }
                     break;
                 case 'connection_status':
@@ -179,12 +183,10 @@ document.addEventListener("DOMContentLoaded", () => {
         Object.keys(OUTPUT_TAG_MAP).forEach(indexStr => {
             const index = parseInt(indexStr, 10);
             const isOn = outputStates[index];
-
             const light = document.getElementById(`output-light-${index}`);
             if (light) {
                 if (isOn) light.classList.add("on"); else light.classList.remove("on");
             }
-
             switch(index) {
                 case 0: updateValveAndPipe('knob-copy-7', 'pipe-liquid-L1', isOn);
                     const rect3 = document.getElementById('rect-3');
@@ -222,7 +224,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     const rect8 = document.getElementById('rect-8');
                     if (rect8) { rect8.classList.toggle('on', isOn); }
                     break;
-                case 16: // This is VeOc
+                case 16:
                     updateValveAndPipe('knob-copy-3', 'pipe-liquid-R1', isOn);
                     const rect1 = document.getElementById('rect-1');
                     if (rect1) { rect1.classList.toggle('on', isOn); }
@@ -251,33 +253,20 @@ document.addEventListener("DOMContentLoaded", () => {
                 indicator.innerHTML = `<div class="output-light" id="output-light-${index}"></div><div class="output-label">${tagName} (Q${Math.floor(index/8)}.${index%8})</div>`;
                 twinContainer.appendChild(indicator);
             }
-            // Only update local outputStates from PLC data if not in manual mode
-            // or if the PLC is actively sending data that should override manual control (e.g., safety interlocks)
-            // For now, we'll let manual mode have precedence unless explicitly overridden by the 'if (!isManualMode)' block above.
-            // This line is primarily for the digital twin indicator lights.
             outputStates[index] = outputs[index]; 
         });
-        // The `updateAllVisualsFromState()` call is now handled inside the onmessage for live mode.
-        // For manual mode, it's called after each button click.
     }
-
 
     function updatePressureDisplay() {
         const baseLevel = 3.0;
-        const maxLevel = 32.0;
+        const maxLevelForPressureCalc = MAX_LEVEL;
         const basePressure = 1.00;
         const maxPressure = 2.50;
-
-        if (maxLevel === baseLevel) {
-            pressureValueElement.innerHTML = `${basePressure.toFixed(2)}<span class="unit">bar</span>`;
-            return basePressure;
-        }
-        const pressurePerLiter = (maxPressure - basePressure) / (maxLevel - baseLevel);
+        const pressurePerLiter = (maxPressure - basePressure) / (maxLevelForPressureCalc - baseLevel);
         const levelForCalc = Math.max(baseLevel, currentLevel);
         let currentPressure = basePressure + (levelForCalc - baseLevel) * pressurePerLiter;
         currentPressure = Math.min(currentPressure, maxPressure);
         pressureValueElement.innerHTML = `${currentPressure.toFixed(2)}<span class="unit">bar</span>`;
-        
         if (currentPressure > MAX_ALLOWED_PRESSURE) {
             pressureReadout.classList.add('alarm');
         } else {
@@ -286,10 +275,23 @@ document.addEventListener("DOMContentLoaded", () => {
         return currentPressure;
     }
 
+    // --- NEW: Function to check all alarms and update tank border ---
+    function updateTankAlarmState() {
+        const isAlarmActive = 
+            levelReadout.classList.contains('alarm') ||
+            tempReadout.classList.contains('alarm') ||
+            pressureReadout.classList.contains('alarm') ||
+            capacityReadout.classList.contains('alarm');
+
+        if (isAlarmActive) {
+            reactorVessel.classList.add('alarm-pulse');
+        } else {
+            reactorVessel.classList.remove('alarm-pulse');
+        }
+    }
+
     function runSimulationTick() {
         const levelValueElement = document.getElementById('level-lt-value');
-        
-        // Logic always reads from the central `outputStates` object
         let isDraining = outputStates[3] || outputStates[16];
         let isFilling = outputStates[0];
         let isHeating = outputStates[1] || outputStates[2];
@@ -298,21 +300,18 @@ document.addEventListener("DOMContentLoaded", () => {
         if (isDraining) {
             currentLevel = Math.max(3, currentLevel - 1.0);
         } else if (isFilling) {
-            if (currentLevel < 32) {
-                currentLevel = Math.min(32, currentLevel + 0.5);
-            }
+            currentLevel = currentLevel + 0.5; 
         }
         levelValueElement.innerHTML = `${currentLevel.toFixed(1)}<span class="unit">L</span>`;
-        
-        if (currentLevel > MAX_ALLOWED_LEVEL) {
+        if (currentLevel >= MAX_ALLOWED_LEVEL) {
             levelReadout.classList.add('alarm');
         } else {
             levelReadout.classList.remove('alarm');
         }
 
-        const capacityPercent = (currentLevel / MAX_LEVEL) * 100;
+        let capacityPercent = (currentLevel / MAX_LEVEL) * 100;
+        capacityPercent = Math.min(100, capacityPercent);
         capacityValueElement.innerHTML = `${capacityPercent.toFixed(0)}<span class="unit">%</span>`;
-        
         if (capacityPercent > MAX_ALLOWED_CAPACITY) {
             capacityReadout.classList.add('alarm');
         } else {
@@ -331,37 +330,38 @@ document.addEventListener("DOMContentLoaded", () => {
             }
         }
         tempValueElement.innerHTML = `${currentTemp.toFixed(1)}<span class="unit">°c</span>`;
+        if (currentTemp > MAX_ALLOWED_TEMP) {
+            tempReadout.classList.add('alarm');
+        } else {
+            tempReadout.classList.remove('alarm');
+        }
         
         updateReactorVisualization();
         const currentPressure = updatePressureDisplay();
 
         if (reactorChart) {
             const now = new Date().toLocaleTimeString();
-            
             chartData.labels.push(now);
             chartData.datasets[0].data.push(parseFloat(currentLevel.toFixed(1)));
             chartData.datasets[1].data.push(parseFloat(currentTemp.toFixed(1)));
             chartData.datasets[2].data.push(parseFloat(currentPressure.toFixed(2)));
-
             if (chartData.labels.length > MAX_CHART_POINTS) {
                 chartData.labels.shift();
-                chartData.datasets.forEach(dataset => {
-                    dataset.data.shift();
-                });
+                chartData.datasets.forEach(dataset => dataset.data.shift());
             }
-            
             reactorChart.update();
         }
+
+        // --- NEW: Call the tank alarm update function at the end of each tick ---
+        updateTankAlarmState();
     }
 
     btnStart.onclick = () => {
         websocket.send(JSON.stringify({ action: 'start', config: getPlcConfig() }));
         isMonitoring = true;
-        
         chartData.labels = [];
         chartData.datasets.forEach(dataset => { dataset.data = []; });
         if (reactorChart) { reactorChart.update(); }
-
         currentLevel = 3.0;
         currentTemp = 25.0;
         runSimulationTick();
@@ -370,7 +370,6 @@ document.addEventListener("DOMContentLoaded", () => {
     btnStop.onclick = () => {
         websocket.send(JSON.stringify({ action: 'stop' }));
         isMonitoring = false;
-        // When monitoring stops, reset local states and visual twin
         Object.keys(outputStates).forEach(index => { outputStates[index] = false; });
         controlButtons.forEach(btn => btn.classList.remove('active'));
         updateAllVisualsFromState();
@@ -393,7 +392,7 @@ document.addEventListener("DOMContentLoaded", () => {
                     x: { ticks: { color: '#dfe6e9' }, grid: { color: 'rgba(223, 230, 233, 0.1)' } },
                     y: { ticks: { color: '#dfe6e9' }, grid: { color: 'rgba(223, 230, 233, 0.2)' }, beginAtZero: true }
                 },
-                plugins: { legend: { labels: { color: '#dfe6e9', font: { size: 14 } } } }, // FIX: Added missing comma here
+                plugins: { legend: { labels: { color: '#dfe6e9', font: { size: 14 } } } },
                 interaction: { intersect: false, mode: 'index' },
             }
         });
@@ -419,11 +418,10 @@ document.addEventListener("DOMContentLoaded", () => {
     let levelChangeTimeout;
 
     function updateReactorVisualization() {
-        const percentage = (currentLevel / MAX_LEVEL) * 100;
+        const visualLevelForAnimation = Math.min(currentLevel, MAX_VISUAL_FILL);
+        const percentage = (visualLevelForAnimation / MAX_LEVEL) * 100;
         reactorLiquid.style.height = `${percentage}%`;
-        
         const isMoving = Object.values(outputStates).some(state => state);
-
         if (isMoving) {
             reactorLiquid.classList.add('is-moving');
             clearTimeout(levelChangeTimeout);
@@ -433,21 +431,15 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    // Set initial text for the mode indicator
     if (modeIndicatorText) {
         modeIndicatorText.textContent = isManualMode ? 'M' : 'L';
     }
 
     modeToggle.addEventListener('change', () => {
         isManualMode = !modeToggle.checked;
-        
-        // Update the text in the toggle switch
         if (modeIndicatorText) {
             modeIndicatorText.textContent = isManualMode ? 'M' : 'L';
         }
-
-        // When switching modes, reset the visual state of the manual buttons
-        // This ensures a clean slate, whether moving to manual or live.
         Object.keys(outputStates).forEach(index => { outputStates[index] = false; });
         controlButtons.forEach(btn => btn.classList.remove('active'));
         updateAllVisualsFromState();
@@ -458,29 +450,24 @@ document.addEventListener("DOMContentLoaded", () => {
         button.addEventListener('click', () => {
             const outputIndex = MANUAL_BTN_TO_OUTPUT_INDEX[btnId];
             if (outputIndex !== undefined) {
-                // Toggle the state locally immediately for quick UI response
                 outputStates[outputIndex] = !outputStates[outputIndex];
                 button.classList.toggle('active', outputStates[outputIndex]);
-                updateAllVisualsFromState(); // Update all visuals based on local state
-
-                // --- NEW: Send the write command to the backend via WebSocket ---
+                updateAllVisualsFromState();
                 if (websocket && websocket.readyState === WebSocket.OPEN) {
                     const writeMessage = {
                         action: 'write_output',
                         output_index: outputIndex,
-                        value: outputStates[outputIndex] // Send the new state
+                        value: outputStates[outputIndex]
                     };
                     websocket.send(JSON.stringify(writeMessage));
                     console.log(`Sent write command for output ${outputIndex} to ${outputStates[outputIndex]}`);
                 } else {
                     console.warn("WebSocket not connected. Cannot send write command to PLC.");
                 }
-                // --- END NEW ---
             }
         });
     });
     
-    // Initialize the app
     connect();
     initializeChart();
     

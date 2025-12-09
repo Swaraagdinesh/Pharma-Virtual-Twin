@@ -1,22 +1,21 @@
 # Node.js
 node_modules/
-dist/
+npm-debug.log
+yarn-error.log
 
 # Python
-venv/
 __pycache__/
-*.pyc
-*.pyo
-*.pyd
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.env
 
-# Build artifacts
-build/
-*.spec
+# OS
+.DS_Store
+Thumbs.db
 
-# VSCode or IDE stuff
+# Editor
 .vscode/
 .idea/
-
-# Environment files
-.env
-.DS_Store

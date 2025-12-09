@@ -233,7 +233,7 @@ async def main():
     server = PLCWebSocketServer()
     host = "0.0.0.0"
     port = 8765
-    print(f"🚀 Starting PLC WebSocket server on {host}:{port}")
+    print(f"Starting PLC WebSocket server on {host}:{port}")
    
     async with websockets.serve(server.handler, host, port):
         await asyncio.Future()  # Run forever

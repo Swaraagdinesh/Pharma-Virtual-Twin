@@ -10,7 +10,7 @@ function createWindow() {
     height: 600,
   });
 
-  win.loadFile('index.html');
+  win.loadFile(path.join(__dirname, 'frontend', 'index.html'));
 
   // Uncomment to open DevTools:
   // win.webContents.openDevTools();
@@ -18,7 +18,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   // Start the Python backend
-  backendProcess = spawn('python', [path.join(__dirname, 'plc_backend.py')]);
+  backendProcess = spawn('py', ['-3', path.join(__dirname, 'backend', 'plc_backend.py')]);
 
   backendProcess.stdout.on('data', (data) => {
     console.log(`Backend: ${data}`);
